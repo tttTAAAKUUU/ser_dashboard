@@ -18,6 +18,10 @@ const categoryConfig: any = {
 export function RequestCard({ req }: { req: any }) {
   const [isBidOpen, setIsBidOpen] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
+  const [price, setPrice] = useState(String(req.price ?? ""));
+  const [message, setMessage] = useState("");
+  const [bidError, setBidError] = useState("");
+  const [sent, setSent] = useState(false);
   
   const config = categoryConfig[req.category] || categoryConfig.grooming;
   const Icon = config.icon;
@@ -126,7 +130,8 @@ export function RequestCard({ req }: { req: any }) {
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-bold">R</span>
                 <Input 
                   type="number" 
-                  defaultValue={req.price}
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
                   className="bg-zinc-900 border-zinc-800 pl-8 focus:border-blue-500 text-lg font-bold" 
                 />
               </div>
@@ -135,12 +140,41 @@ export function RequestCard({ req }: { req: any }) {
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Message to Client</label>
               <Textarea 
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
                 placeholder="Briefly explain your experience or why you're a fit..." 
                 className="bg-zinc-900 border-zinc-800 min-h-[100px] focus:border-blue-500"
               />
             </div>
 
-            <Button className="w-full bg-blue-600 hover:bg-blue-500 font-black uppercase tracking-widest py-6">
+            {bidError && <p className="text-red-400 text-xs font-bold">{bidError}</p>}
+            {sent && <p className="text-emerald-400 text-xs font-bold">Bid sent.</p>}
+
+            <Button
+              disabled={sent}
+              onClick={async () => {
+                setBidError("");
+                const token = localStorage.getItem("token");
+                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/bookings/${req.id}/bid`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify({
+                    bid_price: Number(price).toFixed(2),
+                    bid_message: message,
+                  }),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                  setBidError(data.message || "Bid was not accepted");
+                  return;
+                }
+                setSent(true);
+              }}
+              className="w-full bg-blue-600 hover:bg-blue-500 font-black uppercase tracking-widest py-6"
+            >
               Confirm & Send
             </Button>
           </div>
