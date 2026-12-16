@@ -1,6 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: "/login", destination: "/auth/login", permanent: false },
+      { source: "/signin", destination: "/auth/login", permanent: false },
+      { source: "/sign-in", destination: "/auth/login", permanent: false },
+      { source: "/signup", destination: "/auth/register", permanent: false },
+      { source: "/register", destination: "/auth/register", permanent: false },
+      { source: "/sign-up", destination: "/auth/register", permanent: false },
+      { source: "/auth/signup", destination: "/auth/register", permanent: false },
+    ];
+  },
   images: {
     remotePatterns: [
       {
