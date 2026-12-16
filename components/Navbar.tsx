@@ -176,12 +176,12 @@ const Navbar = () => {
             </div>
           ) : (
             <>
-              <Link href="/login">
+              <Link href="/auth/login">
                 <button className="px-5 py-2 bg-[#1B91D7] text-white rounded-lg hover:bg-blue-400 transition">
                   Sign In
                 </button>
               </Link>
-              <Link href="/register">
+              <Link href="/auth/register">
                 <button className="px-5 py-2 border border-[#1B91D7] text-[#1B91D7] rounded-lg hover:bg-[#1B91D7] hover:text-white transition">
                   Sign Up
                 </button>

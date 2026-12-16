@@ -3,21 +3,23 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MapPin, Star, Scissors, Car, Dumbbell, Home, ImageIcon, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const categoryConfig: any = {
-  grooming: { icon: Scissors, color: "text-blue-500", bg: "bg-blue-500/10", label: "Grooming", mode: "bid" },
-  carwash: { icon: Car, color: "text-emerald-500", bg: "bg-emerald-500/10", label: "Carwash", mode: "fixed" },
-  fitness: { icon: Dumbbell, color: "text-orange-500", bg: "bg-orange-500/10", label: "Fitness", mode: "bid" },
+  grooming: { icon: Scissors, color: "text-blue-500", bg: "bg-blue-500/10", label: "Cosmetics", mode: "fixed" },
+  carwash: { icon: Car, color: "text-emerald-500", bg: "bg-emerald-500/10", label: "Car wash", mode: "fixed" },
+  fitness: { icon: Dumbbell, color: "text-orange-500", bg: "bg-orange-500/10", label: "Training", mode: "fixed" },
   domestic: { icon: Home, color: "text-purple-500", bg: "bg-purple-500/10", label: "Domestic", mode: "fixed" },
 };
 
 export function RequestCard({ req }: { req: any }) {
   const [isBidOpen, setIsBidOpen] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [bidError, setBidError] = useState("");
+  const [sent, setSent] = useState(false);
   
   const config = categoryConfig[req.category] || categoryConfig.grooming;
   const Icon = config.icon;
@@ -57,9 +59,8 @@ export function RequestCard({ req }: { req: any }) {
 
               <div className="text-right">
                 <p className="text-2xl font-black text-white">R{req.price}</p>
-                <p className="text-[9px] text-zinc-500 uppercase font-bold">
-                  {config.mode === "fixed" ? "Fixed Price" : "Est. Budget"}
-                </p>
+                <p className="text-[9px] text-zinc-500 uppercase font-bold">Menu price</p>
+                {req.menu_item && <p className="text-[9px] text-zinc-400 font-bold">{String(req.menu_item).replace(/_/g, " ")}</p>}
               </div>
             </div>
 
@@ -89,7 +90,7 @@ export function RequestCard({ req }: { req: any }) {
                 config.mode === "bid" ? "bg-white text-black hover:bg-zinc-200" : "bg-blue-600 hover:bg-blue-500 text-white"
               )}
             >
-              {config.mode === "bid" ? "Submit Bid" : "Accept Job"}
+              Accept at menu price
             </Button>
           </div>
         </div>
@@ -115,33 +116,45 @@ export function RequestCard({ req }: { req: any }) {
         <DialogContent className="bg-zinc-950 border-zinc-800 text-white p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">
-              {config.mode === "bid" ? "Place Your Bid" : "Confirm Acceptance"}
+              Accept this request
             </DialogTitle>
           </DialogHeader>
           
           <div className="space-y-6 pt-4">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Proposed Price (ZAR)</label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-bold">R</span>
-                <Input 
-                  type="number" 
-                  defaultValue={req.price}
-                  className="bg-zinc-900 border-zinc-800 pl-8 focus:border-blue-500 text-lg font-bold" 
-                />
-              </div>
-            </div>
+            <p className="text-sm font-bold text-zinc-300">You take this at the price the client already saw: R{req.price}. You do not name a new number.</p>
 
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Message to Client</label>
               <Textarea 
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
                 placeholder="Briefly explain your experience or why you're a fit..." 
                 className="bg-zinc-900 border-zinc-800 min-h-[100px] focus:border-blue-500"
               />
             </div>
 
-            <Button className="w-full bg-blue-600 hover:bg-blue-500 font-black uppercase tracking-widest py-6">
-              Confirm & Send
+            {bidError && <p className="text-red-400 text-xs font-bold">{bidError}</p>}
+            {sent && <p className="text-emerald-400 text-xs font-bold">Job accepted at the menu price.</p>}
+
+            <Button
+              disabled={sent}
+              onClick={async () => {
+                setBidError("");
+                const token = localStorage.getItem("token");
+                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/jobs/${req.id}/accept`, {
+                  method: "POST",
+                  headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                  setBidError(data.message || data.detail || "Could not accept this request");
+                  return;
+                }
+                setSent(true);
+              }}
+              className="w-full bg-blue-600 hover:bg-blue-500 font-black uppercase tracking-widest py-6"
+            >
+              Confirm acceptance
             </Button>
           </div>
         </DialogContent>

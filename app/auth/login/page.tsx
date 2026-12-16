@@ -100,7 +100,7 @@ export default function LoginPage() {
             </Link>
             <div className="h-[1px] w-full bg-zinc-800" />
             <p className="text-zinc-600 text-[9px] font-black uppercase">
-              New to the fleet? <Link href="/auth/signup" className="text-[#1B91D7] hover:underline">Register</Link>
+              New to the fleet? <Link href="/auth/register" className="text-[#1B91D7] hover:underline">Register</Link>
             </p>
           </div>
         </div>

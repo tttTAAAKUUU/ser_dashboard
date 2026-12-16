@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -27,67 +27,44 @@ interface ServiceRequest {
   refImage?: string;   // Grooming only
 }
 
-const mockRequests: ServiceRequest[] = [
-  {
-    id: "1",
-    title: "Knotless Braids",
-    category: "grooming",
-    area: "Bryanston",
-    distance: 2.4,
-    price: 850,
-    stars: 4.9,
-    description: "Medium size, waist length. Please bring your own products.",
-    refImage: "https://images.unsplash.com/photo-1646245139744-bb5004387c69?q=80&w=300",
-  },
-  {
-    id: "2",
-    title: "Full Valet + Engine Clean",
-    category: "carwash",
-    area: "Sandton",
-    distance: 5.1,
-    price: 450,
-    stars: 4.8,
-    description: "SUV parked in basement. Access to water and power provided.",
-  },
-  {
-    id: "3",
-    title: "Deep Home Cleaning",
-    category: "domestic",
-    area: "Morningside",
-    distance: 3.8,
-    price: 600,
-    stars: 4.7,
-    houseSize: "3 Bed, 2 Bath",
-    description: "Need carpets vacuumed and windows cleaned.",
-  },
-  {
-    id: "4",
-    title: "1-on-1 HIIT Session",
-    category: "fitness",
-    area: "River Club",
-    distance: 1.2,
-    price: 350,
-    stars: 5.0,
-    description: "Focusing on core and cardio. Home gym available.",
-  },
-];
-
 export default function RequestsPage() {
   const [filters, setFilters] = useState({
     search: "",
     distance: "10",
   });
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setError("Sign in to see jobs you are eligible for.");
+      setLoading(false);
+      return;
+    }
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/available-jobs`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Could not load jobs");
+        setRequests(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
 
   const resetFilters = () => setFilters({ search: "", distance: "10" });
 
   const filteredRequests = useMemo(() => {
-    return mockRequests
+    return requests
       .filter((req) =>
         `${req.area} ${req.title}`.toLowerCase().includes(filters.search.toLowerCase())
       )
-      .filter((req) => req.distance <= Number(filters.distance))
+      .filter((req) => Number(filters.distance) >= 50 || req.distance <= Number(filters.distance) || req.distance === 0)
       .sort((a, b) => b.stars - a.stars);
-  }, [filters]);
+  }, [filters, requests]);
 
   return (
     <div className="p-6 max-w-5xl mx-auto text-white space-y-6 font-poppins min-h-screen">
@@ -156,7 +133,11 @@ export default function RequestsPage() {
           </p>
         </div>
 
-        {filteredRequests.length > 0 ? (
+        {loading ? (
+          <p className="text-zinc-500 text-sm font-bold uppercase tracking-widest">Loading eligible jobs…</p>
+        ) : error ? (
+          <p className="text-red-400 text-sm font-bold">{error}</p>
+        ) : filteredRequests.length > 0 ? (
           <div className="grid gap-4">
             {filteredRequests.map((req) => (
               <RequestCard key={req.id} req={req} /> 
