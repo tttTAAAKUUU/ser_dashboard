@@ -12,6 +12,8 @@ import {
 import { RequestCard } from "@/components/RequestCard"; // Ensure this matches your component name
 import { Search, SlidersHorizontal, RotateCcw, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import Link from "next/link";
 
 // ✅ Updated Interface to support category-specific fields
 interface ServiceRequest {
@@ -43,14 +45,8 @@ export default function RequestsPage() {
       setLoading(false);
       return;
     }
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/available-jobs`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Could not load jobs");
-        setRequests(Array.isArray(data) ? data : []);
-      })
+    api("/api/service-providers/available-jobs")
+      .then((data) => setRequests(Array.isArray(data) ? data : []))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
@@ -145,10 +141,9 @@ export default function RequestsPage() {
           </div>
         ) : (
           <div className="py-24 text-center bg-zinc-900/20 rounded-3xl border-2 border-dashed border-zinc-800">
-            <p className="text-zinc-600 text-sm font-bold uppercase tracking-widest mb-4 italic">No jobs found in this range.</p>
-            <Button onClick={resetFilters} variant="outline" className="border-zinc-700 text-zinc-400 hover:text-white">
-              Expand Search Radius
-            </Button>
+            <p className="text-zinc-600 text-sm font-bold uppercase tracking-widest mb-4 italic">No matching requests yet.</p>
+            <p className="text-zinc-500 text-xs font-bold mb-4">Finish onboarding and wait for SER verification if hair and other jobs stay empty.</p>
+            <Link href="/dashboard/onboarding" className="text-[10px] font-black uppercase text-[#1B91D7]">Open onboarding</Link>
           </div>
         )}
       </div>

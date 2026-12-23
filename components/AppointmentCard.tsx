@@ -38,7 +38,7 @@ export default function AppointmentCard({ appointment, onProgress, onCancel, rea
       <div className="p-5 flex-1 space-y-4">
         <div className="flex justify-between items-start">
           <span className={cn("text-[10px] font-black px-2 py-0.5 rounded border uppercase tracking-tighter", getStatusTheme(appointment.status))}>
-            {appointment.status.replace("_", " ")}
+            {String(appointment.status || "").replaceAll("_", " ")}
           </span>
           <div className="flex items-center gap-2">
              <button 

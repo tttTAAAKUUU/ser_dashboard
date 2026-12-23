@@ -6,6 +6,7 @@ import Link from "next/link";
 import LOGO from "../public/LOGO.png";
 import { AiOutlineMenu, AiOutlineClose } from "react-icons/ai";
 import { FiUser, FiLogOut, FiStar } from "react-icons/fi";
+import { api, clearSession } from "@/lib/api";
 
 interface User {
   name: string;
@@ -59,18 +60,12 @@ const Navbar = () => {
     const token = localStorage.getItem("token");
     if (token) {
       try {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/logout`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        await api("/api/service-providers/logout", { method: "POST" });
       } catch (error) {
         console.error("Logout failed:", error);
       }
     }
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearSession();
     window.location.href = "/";
   };
 

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import LOGO from "../../public/LOGO.png";
+import { api, clearSession } from "@/lib/api";
 
 interface ProfileData {
   id: number;
@@ -37,6 +38,7 @@ export function Sidebar({ className }: { className?: string }) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [profile, setProfile] = useState<ProfileData | null>(null);
 
   const routes = [
@@ -46,6 +48,8 @@ export function Sidebar({ className }: { className?: string }) {
     { label: "History", icon: HistoryIcon, href: "/dashboard/history" },
     { label: "Appointments", icon: Calendar, href: "/dashboard/appointments" },
     { label: "Profile", icon: User, href: "/dashboard/profile" },
+    { label: "Menu", icon: ShoppingCart, href: "/dashboard/products" },
+    { label: "Onboarding", icon: User, href: "/dashboard/onboarding" },
     { label: "Settings", icon: Settings, href: "/dashboard/settings" },
   ];
 
@@ -55,13 +59,8 @@ export function Sidebar({ className }: { className?: string }) {
       const token = localStorage.getItem("token");
       if (!token) return;
       try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setProfile(data.data);
-        }
+        const data = await api("/api/service-providers/profile");
+        setProfile(data.data);
       } catch (error) {
         console.error("Failed to fetch profile:", error);
       }
@@ -77,6 +76,7 @@ export function Sidebar({ className }: { className?: string }) {
       if (small) setIsCollapsed(true);
     };
     handleResize();
+    setMounted(true);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
@@ -85,15 +85,12 @@ export function Sidebar({ className }: { className?: string }) {
     const token = localStorage.getItem("token");
     if (token) {
       try {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/logout`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await api("/api/service-providers/logout", { method: "POST" });
       } catch (error) {
         console.error("Logout failed:", error);
       }
     }
-    localStorage.clear();
+    clearSession();
     window.location.href = "/";
   };
 
@@ -107,7 +104,7 @@ export function Sidebar({ className }: { className?: string }) {
       style={{ height: "100vh", position: "sticky", top: 0 }}
     >
       {/* Toggle Button */}
-      {!isMobile && (
+      {mounted && !isMobile && (
         <Button
           variant="ghost"
           size="icon"

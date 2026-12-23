@@ -16,11 +16,11 @@ export function useAuth(): { session: AuthSession | null } {
 
   useEffect(() => {
     // Initialize session from localStorage
-    const token = localStorage.getItem('auth_token');
+    const token = localStorage.getItem('token');
     
     const authSession: AuthSession = {
       getToken: async () => {
-        return localStorage.getItem('auth_token');
+        return localStorage.getItem('token');
       },
       isLoaded: true,
     };
@@ -36,14 +36,14 @@ export function useAuth(): { session: AuthSession | null } {
  * Set the authentication token
  */
 export function setAuthToken(token: string): void {
-  localStorage.setItem('auth_token', token);
+  localStorage.setItem('token', token);
 }
 
 /**
  * Clear the authentication token
  */
 export function clearAuthToken(): void {
-  localStorage.removeItem('auth_token');
+  localStorage.removeItem('token');
 }
 
 /**
@@ -51,5 +51,5 @@ export function clearAuthToken(): void {
  */
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('auth_token');
+  return localStorage.getItem('token');
 }

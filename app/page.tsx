@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-zinc-950 font-poppins text-white">
       <header className="flex items-center justify-between border-b-4 border-zinc-800 px-6 py-5">
-        <p className="text-xl font-black uppercase tracking-tighter text-[#1B91D7]">SIR fleet</p>
+        <p className="text-xl font-black uppercase tracking-tighter text-[#1B91D7]">SER fleet</p>
         <div className="flex gap-2">
           <Link href="/auth/login" className="flex h-10 items-center border-2 border-zinc-700 px-4 text-[10px] font-black uppercase">Sign in</Link>
           <Link href="/auth/register" className="flex h-10 items-center bg-[#1B91D7] px-4 text-[10px] font-black uppercase">Join the fleet</Link>

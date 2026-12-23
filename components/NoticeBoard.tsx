@@ -1,31 +1,30 @@
 "use client";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Info, ShieldAlert, ExternalLink } from "lucide-react";
+import { Info, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
-export default function NoticeBoard() {
-  const isBackgroundCheckCleared = false; // This would come from your DB
+export default function NoticeBoard({ onboarding }: { onboarding?: any }) {
+  const ready = Boolean(onboarding?.ready_for_jobs);
 
   return (
     <div className="space-y-4">
-      {/* CRITICAL SAFETY NOTIFICATION */}
-      {!isBackgroundCheckCleared && (
+      {!ready && (
         <Card className="border-4 border-red-600 bg-red-50 rounded-none shadow-[6px_6px_0px_0px_rgba(220,38,38,1)]">
           <CardContent className="p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <ShieldAlert className="text-red-600 h-8 w-8" />
               <div>
-                <h4 className="font-black uppercase text-xs text-red-600">Safety Check Required</h4>
-                <p className="text-[10px] font-bold text-slate-700">You cannot accept bids until your background check is complete.</p>
+                <h4 className="font-black uppercase text-xs text-red-600">Onboarding required</h4>
+                <p className="text-[10px] font-bold text-slate-700">Verify email, save your services, and wait for SER approval before jobs appear.</p>
               </div>
             </div>
-            <Button 
-              className="bg-red-600 text-white font-black text-[10px] uppercase h-10 px-4 rounded-none border-2 border-black"
-              onClick={() => window.open("https://huru.co.za/", "_blank")} // Example South African partner
-            >
-              Start Check <ExternalLink size={12} className="ml-2" />
-            </Button>
+            <Link href="/dashboard/onboarding">
+              <Button className="bg-red-600 text-white font-black text-[10px] uppercase h-10 px-4 rounded-none border-2 border-black">
+                Continue
+              </Button>
+            </Link>
           </CardContent>
         </Card>
       )}
@@ -37,8 +36,12 @@ export default function NoticeBoard() {
         </CardHeader>
         <CardContent className="space-y-4 py-4">
           <div className="border-l-2 border-yellow-400 pl-3">
-            <h4 className="text-white font-black uppercase text-[10px]">Verification In Progress</h4>
-            <p className="text-slate-400 text-[10px]">Our team is reviewing your ID documents. This usually takes 24-48 hours.</p>
+            <h4 className="text-white font-black uppercase text-[10px]">{ready ? "You can accept jobs" : "Verification in progress"}</h4>
+            <p className="text-slate-400 text-[10px]">
+              {ready
+                ? "Open requests that match your services appear on the job board at the menu price."
+                : "SER reviews verification after you submit it. Sandbox checks do not count as production approval."}
+            </p>
           </div>
         </CardContent>
       </Card>

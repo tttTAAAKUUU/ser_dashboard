@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { api, saveSession } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,25 +21,21 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/login`, {
+      const data = await api("/api/service-providers/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          device_name: "ser-dashboard",
-        }),
+        body: JSON.stringify({ email, password, role: "PROVIDER" }),
       });
-
-      const data = await response.json();
-      console.log("Login API response:", JSON.stringify(data, null, 2));
-
-      if (!response.ok) {
-        throw new Error(data.message || "Invalid credentials");
+      saveSession(data.access_token, data.user);
+      try {
+        const onboarding = await api("/api/service-providers/onboarding");
+        if (!onboarding.email_verified || !onboarding.service_count) {
+          router.push("/dashboard/onboarding");
+          return;
+        }
+      } catch {
+        router.push("/dashboard/onboarding");
+        return;
       }
-
-      localStorage.setItem("token", data.access_token);
-      localStorage.setItem("user", JSON.stringify(data.user));
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
@@ -96,7 +93,7 @@ export default function LoginPage() {
           <div className="flex flex-col items-center gap-4 pt-4">
             <Link href="/auth/forgot-password"
                   className="text-zinc-500 hover:text-[#1B91D7] text-[9px] font-black uppercase transition-colors">
-              Forgot Password or Username?
+              Forgot Password
             </Link>
             <div className="h-[1px] w-full bg-zinc-800" />
             <p className="text-zinc-600 text-[9px] font-black uppercase">

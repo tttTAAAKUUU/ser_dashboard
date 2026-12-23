@@ -50,7 +50,7 @@ export function RequestCard({ req }: { req: any }) {
                   <span className={cn("text-[10px] font-black uppercase tracking-tighter px-2 py-0.5 rounded", config.bg, config.color)}>
                     {config.label}
                   </span>
-                  <h3 className="font-bold text-lg text-white">{req.title}</h3>
+                  <h3 className="font-bold text-lg text-white">{String(req.title || "").replaceAll("_", " ")}</h3>
                 </div>
                 <p className="text-[10px] text-zinc-500 uppercase font-black flex items-center gap-2">
                   <MapPin size={12} className="text-blue-400" /> {req.area} • {req.distance}km away
@@ -140,17 +140,13 @@ export function RequestCard({ req }: { req: any }) {
               disabled={sent}
               onClick={async () => {
                 setBidError("");
-                const token = localStorage.getItem("token");
-                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/jobs/${req.id}/accept`, {
-                  method: "POST",
-                  headers: { Authorization: `Bearer ${token}` },
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                  setBidError(data.message || data.detail || "Could not accept this request");
-                  return;
+                try {
+                  const { api } = await import("@/lib/api");
+                  await api(`/api/service-providers/jobs/${req.id}/accept`, { method: "POST" });
+                  setSent(true);
+                } catch (err) {
+                  setBidError(err instanceof Error ? err.message : "Could not accept this request");
                 }
-                setSent(true);
               }}
               className="w-full bg-blue-600 hover:bg-blue-500 font-black uppercase tracking-widest py-6"
             >
