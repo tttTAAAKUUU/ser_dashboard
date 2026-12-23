@@ -63,8 +63,14 @@ export default function OnboardingPage() {
 
   async function resend() {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
-    await api("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email: user.email }) });
-    setMessage("Verification email sent again. Open the link in that email.");
+    const data = await api("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email: user.email }) });
+    if (data.email_status === "sent") {
+      setMessage("Verification email sent again. Open the link in that email.");
+      return;
+    }
+    setMessage(data.verify_url
+      ? `SER could not send the email. Open this local verification link: ${data.verify_url}`
+      : "SER could not send the verification email. Outbound email is not configured.");
   }
 
   return (
