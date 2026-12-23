@@ -10,6 +10,8 @@ const nextConfig = {
       { source: "/register", destination: "/auth/register", permanent: false },
       { source: "/sign-up", destination: "/auth/register", permanent: false },
       { source: "/auth/signup", destination: "/auth/register", permanent: false },
+      { source: "/reset-password", destination: "/auth/reset-password", permanent: false },
+      { source: "/forgot-password", destination: "/auth/forgot-password", permanent: false },
     ];
   },
   images: {

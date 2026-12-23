@@ -7,64 +7,41 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, CheckCircle, CalendarClock, Star } from "lucide-react";
 import ScheduleTimeline from "@/components/ScheduleTimeline";
 import NoticeBoard from "@/components/NoticeBoard";
-
-interface ProfileData {
-  id: number;
-  name: string;
-  email: string;
-  profile: {
-    first_name: string;
-    last_name: string;
-    phone?: string;
-    dob?: string;
-    bio?: string | null;
-    gender?: string;
-  };
-}
-
-interface ProfileResponse {
-  data: ProfileData;
-}
+import { api } from "@/lib/api";
 
 export default function DashboardPage() {
-  const [profile, setProfile] = useState<ProfileResponse | null>(null);
+  const [profile, setProfile] = useState<any>(null);
+  const [earnings, setEarnings] = useState<any>(null);
+  const [history, setHistory] = useState<any[]>([]);
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [onboarding, setOnboarding] = useState<any>(null);
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      const token = localStorage.getItem("token");
-      console.log("Token from localStorage:", token);
-
-      if (!token || undefined === token) {
-        console.log("No token found - user may not be logged in");
-        return;
-      }
-
-      try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-providers/profile`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        console.log("Response status:", response.status);
-        if (response.ok) {
-          const data = await response.json();
-          setProfile(data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch profile:", error);
-      }
-    };
-
-    fetchProfile();
+    Promise.all([
+      api("/api/service-providers/profile"),
+      api("/api/service-providers/earnings"),
+      api("/api/service-providers/history"),
+      api("/api/service-providers/appointments"),
+      api("/api/service-providers/onboarding"),
+    ])
+      .then(([profileData, earningsData, historyData, appointmentData, onboardingData]) => {
+        setProfile(profileData);
+        setEarnings(earningsData);
+        setHistory(Array.isArray(historyData) ? historyData : []);
+        setAppointments(Array.isArray(appointmentData) ? appointmentData : []);
+        setOnboarding(onboardingData);
+      })
+      .catch(() => undefined);
   }, []);
 
-  const userName = profile?.data.profile.first_name || "Takudzwa";
+  const userName = profile?.data?.profile?.first_name || "there";
+  const nextJob = appointments[0];
 
   const stats = [
-    { label: "Total Earnings", value: "R4,500", sub: "+12% from last month", icon: DollarSign, color: "from-cobalt to-pacific-blue", href: "/dashboard/earnings" },
-    { label: "Requests Completed", value: "28", sub: "+3 this week", icon: CheckCircle, color: "from-sapphire to-dark-turquoise", href: "/dashboard/history" },
-    { label: "Upcoming Requests", value: "5", sub: "Next: 21 Jun", icon: CalendarClock, color: "from-pacific-blue to-dark-turquoise", href: "/dashboard/appointments" },
-    { label: "Customer Rating", value: "4.8 ★", sub: "Based on 23 reviews", icon: Star, color: "from-medium-purple to-sapphire", href: "#" },
+    { label: "Total Earnings", value: `R${Number(earnings?.total_earnings || 0).toFixed(0)}`, sub: "Settled payouts", icon: DollarSign, color: "from-cobalt to-pacific-blue", href: "/dashboard/earnings" },
+    { label: "Requests Completed", value: String(history.length), sub: "From the job history", icon: CheckCircle, color: "from-sapphire to-dark-turquoise", href: "/dashboard/history" },
+    { label: "Upcoming Requests", value: String(appointments.length), sub: nextJob?.dateISO ? `Next: ${new Date(nextJob.dateISO).toLocaleDateString()}` : "No upcoming jobs", icon: CalendarClock, color: "from-pacific-blue to-dark-turquoise", href: "/dashboard/appointments" },
+    { label: "Customer Rating", value: `${Number(profile?.data?.profile?.rating || 0).toFixed(1)} ★`, sub: `${profile?.data?.profile?.total_jobs || 0} reviews`, icon: Star, color: "from-medium-purple to-sapphire", href: "/dashboard/profile" },
   ];
 
   return (
@@ -74,6 +51,11 @@ export default function DashboardPage() {
           Hi, {userName}
         </h2>
         <p className="text-xs font-black uppercase text-zinc-500">Welcome back to your workspace</p>
+        {onboarding && !onboarding.ready_for_jobs && (
+          <Link href="/dashboard/onboarding" className="inline-block text-[10px] font-black uppercase text-amber-400">
+            Finish onboarding before jobs appear
+          </Link>
+        )}
       </div>
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
@@ -95,9 +77,9 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <ScheduleTimeline />
+          <ScheduleTimeline appointments={appointments} />
         </div>
-        <NoticeBoard />
+        <NoticeBoard onboarding={onboarding} />
       </div>
     </div>
   );

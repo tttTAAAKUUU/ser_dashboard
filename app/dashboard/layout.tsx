@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Sidebar } from '@/components/ui/sidebar';
 import { BreadcrumbNav } from '@/components/breadcrumb-nav';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { authToken } from '@/lib/api';
 
 export default function DashboardLayout({
   children,
@@ -12,6 +13,10 @@ export default function DashboardLayout({
 }) {
   // Initialize QueryClient once to avoid re-renders
   const [queryClient] = React.useState(() => new QueryClient());
+
+  React.useEffect(() => {
+    if (!authToken()) window.location.href = "/auth/login";
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -43,7 +48,7 @@ export default function DashboardLayout({
                 System Status: <span className="text-emerald-500 underline decoration-emerald-500/20 underline-offset-4">Operational</span>
               </p>
               <p className="text-[9px] font-black uppercase tracking-[0.4em] text-zinc-700">
-                &copy; 2026 TRUAUDIENCE
+                &copy; 2026 SER
               </p>
             </div>
           </footer>

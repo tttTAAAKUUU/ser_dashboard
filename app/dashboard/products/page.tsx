@@ -1,181 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from "@/components/ui/select";
-import { RequestCard } from "@/components/AppointmentCard2";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
 
-const ProductsPage = () => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [priceSort, setPriceSort] = useState("lowToHigh");
-  const [distanceFilter, setDistanceFilter] = useState("all");
+export default function MenuPage() {
+  const [rows, setRows] = useState<{ key: string; name: string; suggested: string; price: string }[]>([]);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
 
-  // Mocked request data
-  const requests = [
-    {
-      id: "1",
-      name: "Taku Tembedza",
-      title: "Box Braids",
-      date: "11 Nov 2025",
-      time: "12:00pm",
-      description: "Standard box braids with hairpiece",
-      price: 800,
-      rating: 5,
-      address: "1 Dove Street",
-      area: "Bryanston",
-      distance: 12,
-    },
-    {
-      id: "2",
-      name: "Ayesha Patel",
-      title: "Cornrows",
-      date: "15 Nov 2025",
-      time: "10:00am",
-      description: "Tight neat cornrows",
-      price: 400,
-      rating: 4,
-      address: "22 Maple Ave",
-      area: "Sandton",
-      distance: 8,
-    },
-    {
-      id: "3",
-      name: "Lebo Mokoena",
-      title: "Knotless Braids",
-      date: "18 Nov 2025",
-      time: "1:30pm",
-      description: "Mid-back length knotless braids",
-      price: 1000,
-      rating: 5,
-      address: "5 Zinnia Rd",
-      area: "Randburg",
-      distance: 18,
-    },
-    {
-      id: "4",
-      name: "Zinhle Dlamini",
-      title: "Dreadlocks Retwist",
-      date: "20 Nov 2025",
-      time: "9:00am",
-      description: "Palm roll & retwist full head",
-      price: 600,
-      rating: 4,
-      address: "99 Orange Grove",
-      area: "Rosebank",
-      distance: 25,
-    },
-    {
-      id: "5",
-      name: "Musa Khumalo",
-      title: "Fade & Beard Trim",
-      date: "21 Nov 2025",
-      time: "3:00pm",
-      description: "Clean fade and detailed beard line-up",
-      price: 350,
-      rating: 5,
-      address: "31 Hilltop Street",
-      area: "Fourways",
-      distance: 30,
-    },
-  ];
+  useEffect(() => {
+    Promise.all([api("/api/catalogue"), api("/api/service-providers/menu")])
+      .then(([catalogue, menu]) => {
+        const prices = menu.prices || {};
+        const next: { key: string; name: string; suggested: string; price: string }[] = [];
+        Object.values(catalogue.cosmetics?.categories || {}).forEach((group: any) => {
+          group.forEach((item: any) => next.push({ key: item.key, name: item.name, suggested: item.price, price: prices[item.key] || item.price || "" }));
+        });
+        setRows(next);
+      })
+      .catch((err) => setError(err.message));
+  }, []);
 
-  const filteredRequests = requests
-    .filter((request) => {
-      const matchesSearch =
-        searchTerm === "" ||
-        request.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        request.title.toLowerCase().includes(searchTerm.toLowerCase());
-
-      const matchesDistance =
-        distanceFilter === "all" || request.distance <= parseInt(distanceFilter);
-
-      return matchesSearch && matchesDistance;
-    })
-    .sort((a, b) => {
-      if (priceSort === "lowToHigh") return a.price - b.price;
-      if (priceSort === "highToLow") return b.price - a.price;
-      return 0;
+  async function save() {
+    setError("");
+    setSaved("");
+    const prices: Record<string, string> = {};
+    rows.forEach((row) => {
+      if (row.price) prices[row.key] = row.price;
     });
+    try {
+      await api("/api/service-providers/menu", { method: "PUT", body: JSON.stringify({ prices }) });
+      setSaved("Menu saved. Matching hair and beauty requests can appear on the job board.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save menu");
+    }
+  }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-8">
-        {/* Search Input */}
-        <div className="space-y-2">
-          <label htmlFor="search" className="text-sm font-medium text-gray-300">
-            Search Requests
-          </label>
-          <Input
-            id="search"
-            type="text"
-            placeholder="Search by name or service..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-10 w-full rounded-lg border border-gray-600 text-gray-200 bg-gray-800 px-4 text-sm shadow-sm"
-          />
-        </div>
-
-        {/* Price Sort */}
-        <div className="space-y-2">
-          <label htmlFor="priceSort" className="text-sm font-medium text-gray-300">
-            Sort by Price
-          </label>
-          <Select value={priceSort} onValueChange={setPriceSort}>
-            <SelectTrigger id="priceSort" className="h-10 w-full rounded-lg border border-gray-600 text-gray-200 bg-gray-800 px-4 text-sm shadow-sm">
-              <SelectValue placeholder="Select price order" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="lowToHigh">Low to High</SelectItem>
-              <SelectItem value="highToLow">High to Low</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Distance Filter */}
-        <div className="space-y-2">
-          <label htmlFor="distance" className="text-sm font-medium text-gray-300">
-            Distance (max 30 km)
-          </label>
-          <Select value={distanceFilter} onValueChange={setDistanceFilter}>
-            <SelectTrigger id="distance" className="h-10 w-full rounded-lg border border-gray-600 text-gray-200 bg-gray-800 px-4 text-sm shadow-sm">
-              <SelectValue placeholder="Select distance" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="10">Within 10 km</SelectItem>
-              <SelectItem value="20">Within 20 km</SelectItem>
-              <SelectItem value="30">Within 30 km</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredRequests.map((request) => (
-          <RequestCard
-            key={request.id}
-            name={request.name}
-            title={request.title}
-            date={request.date}
-            time={request.time}
-            description={request.description}
-            price={request.price}
-            stars={request.rating}
-            address={request.address}
-            area={request.area}
-          />
+    <div className="p-6 space-y-6 text-white">
+      <h1 className="text-3xl font-black uppercase italic tracking-tighter">Your menu</h1>
+      <p className="text-xs font-bold uppercase text-zinc-500">Customers see these prices. You accept at this number.</p>
+      {error && <p className="text-sm font-bold text-red-400">{error}</p>}
+      {saved && <p className="text-sm font-bold text-emerald-400">{saved}</p>}
+      <div className="space-y-3">
+        {rows.map((row, index) => (
+          <div key={row.key} className="grid grid-cols-3 gap-3 items-center border border-zinc-800 p-3">
+            <p className="text-xs font-black uppercase">{row.name}</p>
+            <p className="text-xs text-zinc-500">SER R{row.suggested}</p>
+            <Input
+              value={row.price}
+              onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, price: e.target.value } : item))}
+              className="bg-zinc-950 border-zinc-800"
+            />
+          </div>
         ))}
       </div>
+      <Button onClick={save} className="bg-[#1B91D7] font-black uppercase text-[10px]">Save menu</Button>
     </div>
   );
-};
-
-export default ProductsPage;
+}

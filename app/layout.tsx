@@ -6,8 +6,8 @@ import { ThemeProvider } from '@/components/theme-provider';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Dashboard',
-  description: 'A modern dashboard built with Next.js and shadcn/ui',
+  title: 'SER Provider Dashboard',
+  description: 'Accept SER jobs at the menu price.',
   icons: {
     icon: "/favicon.ico",
   },
