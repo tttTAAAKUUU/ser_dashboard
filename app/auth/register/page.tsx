@@ -20,6 +20,8 @@ export default function ProviderSignup() {
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [emailStatus, setEmailStatus] = useState("");
+  const [verifyUrl, setVerifyUrl] = useState("");
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -56,6 +58,8 @@ export default function ProviderSignup() {
       }),
     });
     saveSession(data.access_token, data.user);
+    setEmailStatus(data.email_status || "");
+    setVerifyUrl(data.verify_url || "");
   }
 
   async function saveOnboarding() {
@@ -124,10 +128,12 @@ export default function ProviderSignup() {
   async function resend() {
     setError("");
     try {
-      await api("/auth/resend-verification", {
+      const data = await api("/auth/resend-verification", {
         method: "POST",
         body: JSON.stringify({ email: formData.email }),
       });
+      setEmailStatus(data.email_status || emailStatus);
+      if (data.verify_url) setVerifyUrl(data.verify_url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not resend the email");
     }
@@ -206,8 +212,15 @@ export default function ProviderSignup() {
                 </div>
                 <h3 className="text-xl font-black italic uppercase tracking-tighter">Verify Email</h3>
                 <p className="text-zinc-500 text-[11px] font-bold px-6 leading-relaxed">
-                  SER sent a verification link to {formData.email}. Open that email and tap Verify email. There is no PIN.
+                  {emailStatus === "sent"
+                    ? `SER sent a verification link to ${formData.email}. Open that email and tap Verify email. There is no PIN.`
+                    : `Your account was created, but SER could not send the verification email to ${formData.email}.`}
                 </p>
+                {verifyUrl && (
+                  <a href={verifyUrl} className="block text-[11px] font-bold text-[#1B91D7] underline break-all px-6">
+                    Open the local verification link
+                  </a>
+                )}
                 <button type="button" onClick={resend} className="text-[9px] font-black text-[#1B91D7] uppercase tracking-widest hover:underline">
                   Resend verification email
                 </button>
