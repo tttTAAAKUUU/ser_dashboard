@@ -17,7 +17,7 @@ function VerifyEmail() {
     })
       .then((data) => {
         if (data.access_token && data.user) {
-          saveSession(data.access_token, data.user);
+          saveSession(data.access_token, data.user, data.refresh_token);
         }
         window.location.href = "/dashboard/onboarding";
       })
