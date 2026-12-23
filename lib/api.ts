@@ -14,29 +14,54 @@ export function authToken(): string | null {
   return localStorage.getItem("token");
 }
 
-export function saveSession(token: string, user: unknown) {
+export function saveSession(token: string, user: unknown, refreshToken?: string) {
   localStorage.setItem("token", token);
   localStorage.setItem("user", JSON.stringify(user));
+  if (refreshToken) localStorage.setItem("refresh_token", refreshToken);
 }
 
 export function clearSession() {
   localStorage.removeItem("token");
+  localStorage.removeItem("refresh_token");
   localStorage.removeItem("user");
 }
 
+async function refreshSession(): Promise<string | null> {
+  const refresh = localStorage.getItem("refresh_token");
+  if (!refresh) return null;
+  try {
+    const response = await fetch(`${apiBase()}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.access_token) return null;
+    saveSession(data.access_token, data.user, data.refresh_token);
+    return data.access_token;
+  } catch {
+    return null;
+  }
+}
+
 export async function api<T = any>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = authToken();
   const headers = new Headers(options.headers || {});
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const token = authToken();
   if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
 
+  const url = `${apiBase()}${path.startsWith("/") ? path : `/${path}`}`;
   let response: Response;
   try {
-    response = await fetch(`${apiBase()}${path.startsWith("/") ? path : `/${path}`}`, {
-      ...options,
-      headers,
-    });
+    response = await fetch(url, { ...options, headers });
+    if (response.status === 401) {
+      const next = await refreshSession();
+      if (next) {
+        headers.set("Authorization", `Bearer ${next}`);
+        response = await fetch(url, { ...options, headers });
+      }
+    }
   } catch {
     throw new Error("Could not reach the SER API. Wait a moment and try again.");
   }
@@ -55,7 +80,8 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
       : typeof data?.detail === "string"
         ? data.detail
         : "";
-    throw new Error(data?.message || detail || "Request failed.");
+    const message = data?.message || detail || "Request failed.";
+    throw new Error(message === "Invalid or expired token" ? "Your session expired. Sign in again." : message);
   }
   return data as T;
 }

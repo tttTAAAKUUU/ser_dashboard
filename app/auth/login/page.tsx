@@ -25,7 +25,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password, role: "PROVIDER" }),
       });
-      saveSession(data.access_token, data.user);
+      saveSession(data.access_token, data.user, data.refresh_token);
       try {
         const onboarding = await api("/api/service-providers/onboarding");
         if (!onboarding.email_verified || !onboarding.service_count) {

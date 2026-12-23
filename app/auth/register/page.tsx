@@ -57,7 +57,7 @@ export default function ProviderSignup() {
         bio: formData.bio,
       }),
     });
-    saveSession(data.access_token, data.user);
+    saveSession(data.access_token, data.user, data.refresh_token);
     setEmailStatus(data.email_status || "");
     setVerifyUrl(data.verify_url || "");
   }

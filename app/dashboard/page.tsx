@@ -53,7 +53,7 @@ export default function DashboardPage() {
         <p className="text-xs font-black uppercase text-zinc-500">Welcome back to your workspace</p>
         {onboarding && !onboarding.ready_for_jobs && (
           <Link href="/dashboard/onboarding" className="inline-block text-[10px] font-black uppercase text-amber-400">
-            Finish onboarding before jobs appear
+            Finish email verification and services before jobs appear
           </Link>
         )}
       </div>

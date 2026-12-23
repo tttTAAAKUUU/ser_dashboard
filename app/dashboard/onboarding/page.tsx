@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import AddressSearch from "@/components/AddressSearch";
 
 const DOMAINS = [
   { id: "cosmetics", label: "Personal Care & Wellness" },
@@ -98,7 +99,7 @@ export default function OnboardingPage() {
             </button>
           ))}
         </div>
-        <Input value={serviceArea} onChange={(e) => setServiceArea(e.target.value)} placeholder="Service area" className="bg-zinc-950 border-zinc-800" />
+        <AddressSearch value={serviceArea} onChange={setServiceArea} placeholder="Service area" className="w-full bg-zinc-950 border border-zinc-800 p-2" />
         <Textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Bio" className="bg-zinc-950 border-zinc-800" />
         <Button onClick={save} className="bg-[#1B91D7] font-black uppercase text-[10px]">Save services</Button>
       </div>
