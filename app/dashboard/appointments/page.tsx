@@ -13,6 +13,7 @@ const NEXT: Record<string, string> = {
 export default function ProviderAppointmentsPage() {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   async function load() {
     const data = await api("/api/service-providers/appointments");
@@ -20,10 +21,15 @@ export default function ProviderAppointmentsPage() {
   }
 
   useEffect(() => {
-    load().catch((err) => {
-      setError(err.message);
-      window.setTimeout(() => load().then(() => setError("")).catch((retryErr) => setError(retryErr.message)), 1500);
-    });
+    load()
+      .catch((err) => {
+        setError(err.message);
+        return new Promise((resolve) => window.setTimeout(resolve, 1500)).then(() =>
+          load().then(() => setError(""))
+        );
+      })
+      .catch((retryErr) => setError(retryErr.message))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleProgress = async (appt: any) => {
@@ -48,7 +54,8 @@ export default function ProviderAppointmentsPage() {
         <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.3em]">Active and previous jobs</p>
       </header>
       {error && <p className="text-sm font-bold text-red-400">{error}</p>}
-      {upcoming.length === 0 && <p className="text-xs font-bold uppercase text-zinc-500">No active jobs. Accept a request from the job board.</p>}
+      {loading && <p className="text-xs font-bold uppercase text-zinc-500">Loading appointments…</p>}
+      {!loading && upcoming.length === 0 && <p className="text-xs font-bold uppercase text-zinc-500">No active jobs. Accept a request from the job board.</p>}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {upcoming.map((appt) => (
           <AppointmentCard
